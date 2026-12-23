@@ -1,0 +1,4 @@
+[build]
+  publish = "."
+
+# Statyczny Akordownik znajduje się w /akordownik/ i nie wymaga kompilacji.
