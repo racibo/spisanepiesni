@@ -93,15 +93,24 @@ function renderBoard(pcs){
  const bassInterval=intervals.find(x=>semis[x]%12===((bassPc-root+12)%12))||'1';
  const inversionIndex=[...new Set(intervals.map(x=>semis[x]%12))].sort((a,b)=>a-b).indexOf((bassPc-root+12)%12);
  const inversionName=inversionIndex<=0?'Pozycja podstawowa':inversionIndex===1?'I przewrót':inversionIndex===2?'II przewrót':(inversionIndex+1)+'. składnik w basie';
- document.getElementById('boardInversion').innerHTML='<b>'+inversionName+'</b> · dźwięk basowy: <b>'+bassName+'</b> ('+role(bassInterval)+'). Biała obwódka na gryfie oznacza ten dźwięk.';
+ const expanded=pianoVariant>0;
+ document.getElementById('boardInversion').innerHTML='<b>'+inversionName+'</b> · dźwięk basowy: <b>'+bassName+'</b> ('+role(bassInterval)+'). '+(expanded?'Widok rozszerzony: pokazane są wszystkie możliwe miejsca tych dźwięków.':'Widok podstawowy: najwyżej jeden wybrany dźwięk na każdej strunie. Wybierz przewrót, aby zobaczyć pozostałe możliwości.');
  const tuning=document.getElementById('tuning').value==='dropd'?[4,11,7,2,9,2]:[4,11,7,2,9,4]; // góra-dół: E H G D A E (Drop D: E H G D A D)
  let html='<div></div>'+Array.from({length:6},(_,i)=>'<div class="fretlabel">'+i+'</div>').join('');
- // Draw six strings, each across fret positions 0..5; column 0 is string label.
+ // W widoku podstawowym wybieramy tylko najniższy próg z dźwiękiem akordu na każdej strunie.
+ // Po wybraniu przewrotu pokazujemy wszystkie dostępne pozycje, by łatwiej porównać warianty.
  tuning.forEach((open,s)=>{
   html+='<div class="stringname">'+N[open]+'</div>';
+  const positions=[];
   for(let f=0;f<=5;f++){
-   let pitch=(open+f)%12, rel=(pitch-root+12)%12, idx=pcs.indexOf(rel), dot='';
-   if(idx>=0){let interval=chordData().ints.find(x=>semis[x]%12===rel)||'1';dot='<span class="dot '+colorClass(interval)+(pitch===bassPc?' bass':'')+'">'+N[pitch]+'</span>'}
+   let pitch=(open+f)%12, rel=(pitch-root+12)%12;
+   if(pcs.includes(rel))positions.push({f,pitch,rel});
+  }
+  const visible=expanded?positions:positions.slice(0,1);
+  const byFret=new Map(visible.map(p=>[p.f,p]));
+  for(let f=0;f<=5;f++){
+   const p=byFret.get(f);let dot='';
+   if(p){let interval=intervals.find(x=>semis[x]%12===p.rel)||'1';dot='<span class="dot '+colorClass(interval)+(p.pitch===bassPc?' bass':'')+'">'+N[p.pitch]+'</span>'}
    html+='<div class="fretcell '+(f===0?'zero ':'')+(f===5?'last':'')+'">'+dot+'</div>';
   }
  });
