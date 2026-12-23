@@ -136,7 +136,10 @@ function renderBoard(pcs){
    html+='<div class="fretcell '+(f===0?'zero ':'')+(f===lastFret?'last':'')+(manualMode?' manual-cell':'')+'" '+(manualMode?'data-string="'+(s+1)+'" data-fret="'+f+'" role="button" tabindex="0" aria-label="Struna '+(s+1)+', próg '+f+', dźwięk '+noteDisplay((open+f)%12)+'"':'')+'>'+dot+'</div>';
   }
  });
- document.getElementById('fretboard').innerHTML=html;
+ const board=document.getElementById('fretboard');
+ const fretCount=lastFret-firstFret+1;
+ board.style.gridTemplateColumns=firstFret===0?'38px 13px repeat('+(fretCount-1)+',minmax(65px,1fr))':'38px repeat('+fretCount+',minmax(65px,1fr))';
+ board.innerHTML=html;
  document.getElementById('manualModeToggle').classList.toggle('active',manualMode);document.getElementById('manualModeToggle').setAttribute('aria-pressed',String(manualMode));document.getElementById('manualGuide').hidden=!manualMode;
 }
 function renderVoicings(pcs){
