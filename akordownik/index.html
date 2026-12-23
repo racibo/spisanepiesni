@@ -113,9 +113,8 @@ function renderVoicings(pcs){
 
 let pianoVariant=0,audioContext=null;
 function pianoVoicings(pcs){
- const d=chordData(), base=48+root, raw=d.ints.map(x=>base+semis[x]).sort((a,b)=>a-b);
- const unique=[...new Set(raw)];
- return unique.map((_,i)=>{let a=unique.slice(i).concat(unique.slice(0,i).map(n=>n+12));while(a[a.length-1]>71)a=a.map(n=>n-12);while(a[0]<48)a=a.map(n=>n+12);return a});
+ const d=chordData(), relative=[...new Set(d.pcs.map(p=>(p-root+12)%12))].sort((a,b)=>a-b), base=48+root;
+ return relative.map((_,i)=>{const rotated=relative.slice(i).concat(relative.slice(0,i).map(n=>n+12));let a=rotated.map(n=>base+n);while(a[a.length-1]>71)a=a.map(n=>n-12);while(a[0]<48)a=a.map(n=>n+12);return a});
 }
 function renderPiano(pcs){
  const variants=pianoVoicings(pcs);pianoVariant=Math.min(pianoVariant,variants.length-1);
