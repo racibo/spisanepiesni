@@ -94,11 +94,11 @@ function renderBoard(pcs){
  const inversionIndex=[...new Set(intervals.map(x=>semis[x]%12))].sort((a,b)=>a-b).indexOf((bassPc-root+12)%12);
  const inversionName=inversionIndex<=0?'Pozycja podstawowa':inversionIndex===1?'I przewrót':inversionIndex===2?'II przewrót':(inversionIndex+1)+'. składnik w basie';
  const expanded=pianoVariant>0;
- document.getElementById('boardInversion').innerHTML='<b>'+inversionName+'</b> · dźwięk basowy: <b>'+bassName+'</b> ('+role(bassInterval)+'). '+(expanded?'Widok rozszerzony: pokazane są wszystkie możliwe miejsca tych dźwięków.':'Widok podstawowy: najwyżej jeden wybrany dźwięk na każdej strunie. Wybierz przewrót, aby zobaczyć pozostałe możliwości.');
+ document.getElementById('boardInversion').innerHTML='<b>'+inversionName+'</b> · dźwięk basowy: <b>'+bassName+'</b> ('+role(bassInterval)+'). '+(pianoVariant>0?'Widok przewrotu: jedna pozycja na strunę; gdy to możliwe, wyróżniony jest wybrany dźwięk basowy.':'Widok podstawowy: najwyżej jeden wybrany dźwięk na każdej strunie.');
  const tuning=document.getElementById('tuning').value==='dropd'?[4,11,7,2,9,2]:[4,11,7,2,9,4]; // góra-dół: E H G D A E (Drop D: E H G D A D)
  let html='<div></div>'+Array.from({length:6},(_,i)=>'<div class="fretlabel">'+i+'</div>').join('');
- // W widoku podstawowym wybieramy tylko najniższy próg z dźwiękiem akordu na każdej strunie.
- // Po wybraniu przewrotu pokazujemy wszystkie dostępne pozycje, by łatwiej porównać warianty.
+ // Na każdej strunie pokazujemy najwyżej jeden dźwięk.
+ // W przewrocie preferujemy wybrany dźwięk basowy, jeśli występuje na danej strunie; w przeciwnym razie najniższą dostępną pozycję.
  tuning.forEach((open,s)=>{
   html+='<div class="stringname">'+N[open]+'</div>';
   const positions=[];
@@ -106,7 +106,8 @@ function renderBoard(pcs){
    let pitch=(open+f)%12, rel=(pitch-root+12)%12;
    if(pcs.includes(rel))positions.push({f,pitch,rel});
   }
-  const visible=expanded?positions:positions.slice(0,1);
+  const preferred=expanded?positions.find(p=>p.pitch===bassPc):null;
+  const visible=positions.length?[preferred||positions[0]]:[];
   const byFret=new Map(visible.map(p=>[p.f,p]));
   for(let f=0;f<=5;f++){
    const p=byFret.get(f);let dot='';
