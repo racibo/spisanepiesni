@@ -43,7 +43,7 @@ input,select{width:100%;background:#0d1729;color:var(--text);border:1px solid #3
 <div class="notes" id="notes"></div>
 <div class="explain" id="explanation"></div>
 <div class="sectiontitle"><h3>Gryf gitary – mapa dźwięków akordu</h3><span class="muted" id="fretRangeLabel">progi 0–5</span></div>
-<div class="piano-tools" id="fretRanges"><button class="tab active" data-range="0-5">0–5</button><button class="tab" data-range="4-10">4–10</button><button class="tab" data-range="7-12">7–12</button><button class="tab" id="manualModeToggle" aria-pressed="false">Ręczny wybór</button></div><div class="explain" id="manualGuide" hidden>Tryb ręczny: kliknij pole na gryfie, aby zaznaczyć dźwięk na danej strunie. Kolejne kliknięcie na innej pozycji tej samej struny przeniesie zaznaczenie; kliknięcie zaznaczonego pola usunie je.</div>
+<div class="piano-tools" id="fretRanges"><button class="tab active" data-range="0-5">0–5</button><button class="tab" data-range="4-10">4–10</button><button class="tab" data-range="7-12">7–12</button><button class="tab" id="manualModeToggle" aria-pressed="false">Ręczny wybór</button></div><div class="explain" id="manualGuide" hidden>Tryb ręczny: klikaj pola na gryfie, aby samodzielnie ułożyć dźwięki. Na każdej strunie możesz zaznaczyć jeden dźwięk; ponowne kliknięcie zaznaczonego pola usuwa go.</div><div class="explain" id="manualChordResult" hidden></div>
 <div class="legend"><span><i class="swatch" style="background:var(--green)"></i>Pryma</span><span><i class="swatch" style="background:var(--blue)"></i>Tercja</span><span><i class="swatch" style="background:var(--gold)"></i>Kwinta</span><span><i class="swatch" style="background:var(--pink)"></i>Pozostałe</span></div>
 <div class="board-inversion" id="boardInversion"></div><div class="fretwrap"><div class="fretboard" id="fretboard"></div></div>
 <div class="sectiontitle"><h3>Ten akord na klawiaturze</h3><span class="muted">kliknij klawisz, aby odsłuchać</span></div>
@@ -140,7 +140,7 @@ function renderBoard(pcs){
  const fretCount=lastFret-firstFret+1;
  board.style.gridTemplateColumns=firstFret===0?'38px 13px repeat('+(fretCount-1)+',minmax(65px,1fr))':'38px repeat('+fretCount+',minmax(65px,1fr))';
  board.innerHTML=html;
- document.getElementById('manualModeToggle').classList.toggle('active',manualMode);document.getElementById('manualModeToggle').setAttribute('aria-pressed',String(manualMode));document.getElementById('manualGuide').hidden=!manualMode;
+ document.getElementById('manualModeToggle').classList.toggle('active',manualMode);document.getElementById('manualModeToggle').setAttribute('aria-pressed',String(manualMode));document.getElementById('manualGuide').hidden=!manualMode;renderManualChord(chosenNotes);
 }
 function renderVoicings(pcs){
  // Search simple playable grips on first five frets. A string may be muted (-1), open (0), or fretted 1..5.
@@ -155,6 +155,7 @@ function renderVoicings(pcs){
 }
 
 let pianoVariant=0,audioContext=null,fretRange=[0,5],manualMode=false,manualPositions={};
+function resetManualMode(){manualMode=false;manualPositions={};}
 function pianoVoicings(pcs){
  const d=chordData(), relative=[...new Set(d.pcs.map(p=>(p-root+12)%12))].sort((a,b)=>a-b), base=48+root;
  return relative.map((_,i)=>{const rotated=relative.slice(i).concat(relative.slice(0,i).map(n=>n+12));let a=rotated.map(n=>base+n);while(a[a.length-1]>71)a=a.map(n=>n-12);while(a[0]<48)a=a.map(n=>n+12);return a});
@@ -170,6 +171,24 @@ function renderPiano(pcs){
  document.getElementById('piano').innerHTML=html;
  document.getElementById('pianoStatus').textContent='Dźwięki: '+selected.map(m=>noteDisplay(m%12)).join(' · ')+' | bas: '+(selected.length?noteDisplay(selected[0]%12):'—');
 }
+
+function recognizeManualChord(points){
+ const pcs=[...new Set(points.map(p=>p.pitch))].sort((a,b)=>a-b);
+ if(!pcs.length)return {label:'Brak wybranych dźwięków',detail:'Zaznacz dźwięki na gryfie, aby rozpoznać akord.'};
+ if(pcs.length===1)return {label:'Pojedynczy dźwięk: '+noteDisplay(pcs[0]),detail:'To jeszcze nie jest akord. Dodaj kolejne różne dźwięki.'};
+ const templates=[['',[0,4,7]],['m',[0,3,7]],['dim',[0,3,6]],['aug',[0,4,8]],['sus2',[0,2,7]],['sus4',[0,5,7]],['6',[0,4,7,9]],['m6',[0,3,7,9]],['7',[0,4,7,10]],['maj7',[0,4,7,11]],['m7',[0,3,7,10]],['m(maj7)',[0,3,7,11]],['m7b5',[0,3,6,10]],['dim7',[0,3,6,9]],['add9',[0,2,4,7]],['9',[0,2,4,7,10]],['maj9',[0,2,4,7,11]]];
+ const matches=[];
+ for(let r=0;r<12;r++){const rel=pcs.map(p=>(p-r+12)%12).sort((a,b)=>a-b);for(const [suffix,shape] of templates)if(rel.length===shape.length&&shape.every(n=>rel.includes(n)))matches.push({root:r,suffix,shape});}
+ const bass=points.slice().sort((a,b)=>a.string-b.string)[0],bassPc=bass.pitch;
+ if(matches.length){matches.sort((a,b)=>(a.root===bassPc?-1:0)-(b.root===bassPc?-1:0));const m=matches[0];return {label:noteDisplay(m.root)+m.suffix,detail:'Skład: '+m.shape.map(n=>noteDisplay((m.root+n)%12)).join(' · ')+'. '+(bassPc===m.root?'Pozycja podstawowa.':'Dźwięk basowy '+noteDisplay(bassPc)+' – przewrót lub układ z innym basem.')}} 
+ return {label:'Układ dźwięków: '+pcs.map(noteDisplay).join(' · '),detail:'Nie znaleziono dokładnego dopasowania do obsługiwanych typów akordów. Bas: '+noteDisplay(bassPc)+'. Interwały od prymy wybranego akordu: '+pcs.map(p=>((p-root+12)%12)+' półtonów').join(', ')+'.'};
+}
+function renderManualChord(points){
+ const box=document.getElementById('manualChordResult');if(!box)return;box.hidden=!manualMode;if(!manualMode)return;
+ const result=recognizeManualChord(points),unique=[...new Set(points.map(p=>p.pitch))].sort((a,b)=>a-b);
+ box.innerHTML='<b>Akord utworzony z zaznaczonych dźwięków</b><div style="font-size:25px;font-weight:850;margin:3px 0">'+result.label+'</div><div>'+result.detail+'</div><div class="muted" style="margin-top:7px">Zaznaczone dźwięki: '+(unique.length?unique.map(noteDisplay).join(' · '):'brak')+'. Powtórzenia tej samej nuty na różnych strunach nie zmieniają nazwy akordu.</div>';
+}
+
 function playMidi(midi,duration=.75,when=0){
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
  if(!audioContext)audioContext=new AC();if(audioContext.state==='suspended')audioContext.resume();
@@ -183,10 +202,10 @@ function playPianoNotes(arpeggio=false){
  notes.forEach((m,i)=>playMidi(m,.85,arpeggio?i*.22:0));
 }
 document.getElementById('piano').addEventListener('click',e=>{const key=e.target.closest('[data-midi]');if(!key)return;const m=+key.dataset.midi;playMidi(m);key.classList.add('playing');setTimeout(()=>key.classList.remove('playing'),260)});
-document.getElementById('fretRanges').addEventListener('click',e=>{const b=e.target.closest('[data-range]');if(b){fretRange=b.dataset.range.split('-').map(Number);renderBoard(chordData().pcs);return;}if(e.target.closest('#manualModeToggle')){manualMode=!manualMode;renderBoard(chordData().pcs);}});
+document.getElementById('fretRanges').addEventListener('click',e=>{const b=e.target.closest('[data-range]');if(b){fretRange=b.dataset.range.split('-').map(Number);renderBoard(chordData().pcs);return;}if(e.target.closest('#manualModeToggle')){manualMode=!manualMode;if(manualMode)manualPositions={};renderBoard(chordData().pcs);}});
 document.getElementById('fretboard').addEventListener('click',e=>{if(!manualMode)return;const cell=e.target.closest('[data-string][data-fret]');if(!cell)return;const string=cell.dataset.string,fret=+cell.dataset.fret;if(manualPositions[string]===fret)delete manualPositions[string];else manualPositions[string]=fret;renderBoard(chordData().pcs);});
 document.getElementById('fretboard').addEventListener('keydown',e=>{if(!manualMode||(e.key!=='Enter'&&e.key!==' '))return;const cell=e.target.closest('[data-string][data-fret]');if(!cell)return;e.preventDefault();const string=cell.dataset.string,fret=+cell.dataset.fret;if(manualPositions[string]===fret)delete manualPositions[string];else manualPositions[string]=fret;renderBoard(chordData().pcs);});
-document.getElementById('pianoVariants').addEventListener('click',e=>{const b=e.target.closest('[data-piano-variant]');if(b){pianoVariant=+b.dataset.pianoVariant;renderPiano(chordData().pcs);renderBoard(chordData().pcs)}});
+document.getElementById('pianoVariants').addEventListener('click',e=>{const b=e.target.closest('[data-piano-variant]');if(b){pianoVariant=+b.dataset.pianoVariant;resetManualMode();renderPiano(chordData().pcs);renderBoard(chordData().pcs)}});
 document.getElementById('playPianoChord').addEventListener('click',()=>playPianoNotes(false));
 document.getElementById('playPianoArpeggio').addEventListener('click',()=>playPianoNotes(true));
 
@@ -200,12 +219,12 @@ function render(){
  document.getElementById('intervalTable').innerHTML=d.ints.map(x=>'<tr><td>'+x+'</td><td>'+(semis[x])+'</td><td><b>'+noteFor(x)+'</b></td><td>'+role(x)+'</td></tr>').join('');
  renderBoard(d.pcs);renderPiano(d.pcs);renderVoicings(d.pcs);
 }
-roots.addEventListener('click',e=>{let b=e.target.closest('[data-root]');if(b){root=+b.dataset.root;render()}});
-extEl.addEventListener('click',e=>{let b=e.target.closest('[data-ext]');if(b){let v=b.dataset.ext;chosen=chosen.includes(v)?chosen.filter(x=>x!==v):[...chosen,v];render()}});
-document.getElementById('quality').addEventListener('change',e=>{quality=e.target.value;render()});
-document.getElementById('tuning').addEventListener('change',render);
-document.getElementById('reset').addEventListener('click',()=>{chosen=[];render()});
-document.getElementById('random').addEventListener('click',()=>{root=Math.floor(Math.random()*12);quality=['maj','min','dim','sus4'][Math.floor(Math.random()*4)];chosen=[['7'],['maj7'],['9'],[]][Math.floor(Math.random()*4)];document.getElementById('quality').value=quality;render()});
+roots.addEventListener('click',e=>{let b=e.target.closest('[data-root]');if(b){root=+b.dataset.root;resetManualMode();pianoVariant=0;render()}});
+extEl.addEventListener('click',e=>{let b=e.target.closest('[data-ext]');if(b){let v=b.dataset.ext;chosen=chosen.includes(v)?chosen.filter(x=>x!==v):[...chosen,v];resetManualMode();pianoVariant=0;render()}});
+document.getElementById('quality').addEventListener('change',e=>{quality=e.target.value;resetManualMode();pianoVariant=0;render()});
+document.getElementById('tuning').addEventListener('change',()=>{resetManualMode();render()});
+document.getElementById('reset').addEventListener('click',()=>{chosen=[];resetManualMode();pianoVariant=0;render()});
+document.getElementById('random').addEventListener('click',()=>{root=Math.floor(Math.random()*12);quality=['maj','min','dim','sus4'][Math.floor(Math.random()*4)];chosen=[['7'],['maj7'],['9'],[]][Math.floor(Math.random()*4)];resetManualMode();pianoVariant=0;document.getElementById('quality').value=quality;render()});
 render();
 </script>
 </body></html>
