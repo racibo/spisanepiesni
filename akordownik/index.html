@@ -87,7 +87,7 @@ function chordLabel(){
 function role(interval){return names[interval]||'Składnik akordu'}
 function colorClass(interval){if(interval==='1')return'root';if(['3','b3','2','4'].includes(interval))return'third';if(['5','b5','#5'].includes(interval))return'fifth';return'extra'}
 function renderBoard(pcs){
- const selected=pianoVoicings(pcs)[pianoVariant]||[], bassMidi=selected[0], bassPc=bassMidi==null?null:bassMidi%12;
+ const variants=pianoVoicings(pcs);pianoVariant=Math.min(pianoVariant,variants.length-1);const selected=variants[pianoVariant]||[], bassMidi=selected[0], bassPc=bassMidi==null?null:bassMidi%12;
  const bassName=bassPc==null?'—':noteDisplay(bassPc);
  const intervals=chordData().ints;
  const bassInterval=intervals.find(x=>semis[x]%12===((bassPc-root+12)%12))||'1';
