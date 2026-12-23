@@ -204,10 +204,13 @@ function recognizeManualChord(points){
   {suffix:'7#5',name:'akord dominantowy z kwintą zwiększoną',ints:[0,4,8,10]},
   {suffix:'7b9',name:'akord dominantowy z noną małą',ints:[0,1,4,7,10]},
   {suffix:'7#9',name:'akord dominantowy z noną zwiększoną',ints:[0,3,4,7,10]},
+  {suffix:'add#11',name:'akord z dodaną undecymą zwiększoną',ints:[0,4,6,7]},
+  {suffix:'maj7#11',name:'akord durowy z septymą wielką i undecymą zwiększoną',ints:[0,4,6,7,11]},
   {suffix:'7#11',name:'akord dominantowy z undecymą zwiększoną',ints:[0,4,6,7,10]},
   {suffix:'7sus4',name:'akord dominantowy zawieszony sus4',ints:[0,5,7,10]}
  ];
  const intervalNames={0:'pryma',1:'sekunda mała (♭9)',2:'sekunda wielka (9)',3:'tercja mała',4:'tercja wielka',5:'kwarta czysta (11)',6:'kwinta zmniejszona (♭5)',7:'kwinta czysta',8:'kwinta zwiększona (#5)',9:'seksta wielka (13)',10:'septyma mała (♭7)',11:'septyma wielka (7)'};
+ const intervalGenitive={0:'prymy',1:'sekundy małej (♭9)',2:'sekundy wielkiej (9)',3:'tercji małej',4:'tercji wielkiej',5:'kwarty czystej (11)',6:'kwinty zmniejszonej (♭5)',7:'kwinty czystej',8:'kwinty zwiększonej (#5)',9:'seksty wielkiej (13)',10:'septymy małej (♭7)',11:'septymy wielkiej (7)'};
  const bass=points.slice().sort((a,b)=>(a.midi??a.pitch)-(b.midi??b.pitch))[0],bassPc=bass.pitch;
  const candidates=[];
  for(let rootNote=0;rootNote<12;rootNote++){
