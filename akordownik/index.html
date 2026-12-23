@@ -86,7 +86,7 @@ function chordLabel(){
 function role(interval){return names[interval]||'Składnik akordu'}
 function colorClass(interval){if(interval==='1')return'root';if(['3','b3','2','4'].includes(interval))return'third';if(['5','b5','#5'].includes(interval))return'fifth';return'extra'}
 function renderBoard(pcs){
- const tuning=document.getElementById('tuning').value==='dropd'?[2,9,2,7,11,4]:[4,9,2,7,11,4]; // low to high E A D G H E
+ const tuning=document.getElementById('tuning').value==='dropd'?[4,11,7,2,9,2]:[4,11,7,2,9,4]; // góra-dół: E H G D A E (Drop D: E H G D A D)
  let html='<div></div>'+Array.from({length:6},(_,i)=>'<div class="fretlabel">'+i+'</div>').join('');
  // Draw six strings, each across fret positions 0..5; column 0 is string label.
  tuning.forEach((open,s)=>{
