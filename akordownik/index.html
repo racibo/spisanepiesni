@@ -231,11 +231,11 @@ function recognizeManualChord(points){
   const intervals=pcs.map(p=>({note:noteDisplay(p),name:intervalNames[(p-bassPc+12)%12]}));
   return {label:'Niestandardowy układ dźwięków',detail:'Nie pasuje wystarczająco dobrze do typowych akordów. Najniższy dźwięk to '+noteDisplay(bassPc)+'. Odległości od basu: '+intervals.map(x=>x.note+' – '+x.name).join('; ')+'. To może być fragment akordu, współbrzmienie z pominiętymi składnikami albo układ wymagający szerszej interpretacji.'};
  }
- const rootName=noteDisplay(best.root),missingText=best.missing.map(n=>intervalNames[n]||n+' półtonów').join(', '),extraText=best.extra.map(n=>intervalNames[n]||n+' półtonów').join(', ');
+ const rootName=noteDisplay(best.root),missingText=best.missing.map(n=>intervalGenitive[n]||n+' półtonów').join(', '),extraText=best.extra.map(n=>intervalNames[n]||n+' półtonów').join(', ');
  let label=rootName+best.t.suffix,detail=best.t.name.charAt(0).toUpperCase()+best.t.name.slice(1)+'. Skład pełnego wzorca: '+best.expected.map(n=>noteDisplay((best.root+n)%12)).join(' · ')+'. ';
  if(best.missing.length&&!best.extra.length){
   label+=' (niepełny)';
-  detail+='W wybranym układzie brakuje: '+missingText+'. Dlatego zapis można doprecyzować jako '+rootName+best.t.suffix+' bez '+missingText+'. Pominięcie kwinty jest częste i zwykle nie zmienia podstawowego charakteru akordu.';
+  detail+='W wybranym układzie brakuje: '+missingText+'. Dlatego zapis można doprecyzować jako '+rootName+best.t.suffix+' bez '+missingText+'. '+(best.missing.includes(7)?'Pominięcie kwinty jest częste i zwykle nie zmienia podstawowego charakteru akordu.':'Pominięcie składnika może być celowym uproszczeniem voicingu, ale wpływa na pełnię jego brzmienia.')
  }else if(best.extra.length&&!best.missing.length){
   label+=' (z dodanym dźwiękiem)';
   detail+='Wzorzec akordu jest kompletny, ale dodano: '+extraText+'. To dodatkowy składnik, który może zmienić kolor brzmienia.';
