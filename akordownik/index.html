@@ -165,7 +165,7 @@ function renderPiano(pcs){
  const variants=pianoVoicings(pcs);pianoVariant=Math.min(pianoVariant,variants.length-1);
  document.getElementById('pianoVariants').innerHTML=manualMode?'<span class="muted">Dźwięki wybrane na gryfie · podświetlenie według rzeczywistej wysokości</span>':variants.map((v,i)=>'<button class="tab '+(i===pianoVariant?'active':'')+'" data-piano-variant="'+i+'">'+(i===0?'Pozycja podstawowa':'Przewrót '+i)+'</button>').join('');
  const tuningMidi=document.getElementById('tuning').value==='dropd'?[64,59,55,50,45,38]:[64,59,55,50,45,40];
- const selected=manualMode?Object.entries(manualPositions).map(([string,fret])=>tuningMidi[+string-1]+fret):(variants[pianoVariant]||[]);
+ const selected=manualMode?Object.entries(manualPositions).filter(([,fret])=>fret>=fretRange[0]&&fret<=fretRange[1]).map(([string,fret])=>tuningMidi[+string-1]+fret):(variants[pianoVariant]||[]);
  const whiteMidi=Array.from({length:28},(_,i)=>36+[0,2,4,5,7,9,11][i%7]+12*Math.floor(i/7));
  let html=whiteMidi.map(m=>'<button class="piano-key white '+(selected.includes(m)?'active':'')+'" data-midi="'+m+'" aria-label="'+noteDisplay(m%12)+'">'+noteDisplay(m%12)+'</button>').join('');
  const blackAfter=[0,1,3,4,5]; // white-key indexes before C#, D#, F#, G#, A#
@@ -202,12 +202,12 @@ function playMidi(midi,duration=.75,when=0){
  osc.connect(gain);gain.connect(audioContext.destination);osc.start(t);osc.stop(t+duration+.03);
 }
 function playPianoNotes(arpeggio=false){
- const opens=document.getElementById('tuning').value==='dropd'?[64,59,55,50,45,38]:[64,59,55,50,45,40];const notes=manualMode?Object.entries(manualPositions).map(([string,fret])=>opens[+string-1]+fret):(pianoVoicings(chordData().pcs)[pianoVariant]||[]);
+ const opens=document.getElementById('tuning').value==='dropd'?[64,59,55,50,45,38]:[64,59,55,50,45,40];const notes=manualMode?Object.entries(manualPositions).filter(([,fret])=>fret>=fretRange[0]&&fret<=fretRange[1]).map(([string,fret])=>opens[+string-1]+fret):(pianoVoicings(chordData().pcs)[pianoVariant]||[]);
  notes.forEach((m,i)=>playMidi(m,.85,arpeggio?i*.22:0));
 }
 document.getElementById('piano').addEventListener('click',e=>{const key=e.target.closest('[data-midi]');if(!key)return;const m=+key.dataset.midi;playMidi(m);key.classList.add('playing');setTimeout(()=>key.classList.remove('playing'),260)});
 document.getElementById('fretRanges').addEventListener('click',e=>{const b=e.target.closest('[data-range]');if(b){fretRange=b.dataset.range.split('-').map(Number);renderBoard(chordData().pcs);renderPiano(chordData().pcs);return;}});
-document.getElementById('manualModeToggle').addEventListener('click',()=>{manualMode=!manualMode;manualPositions={};renderBoard(chordData().pcs);renderPiano(chordData().pcs);});
+document.getElementById('manualModeToggle').addEventListener('click',()=>{manualMode=!manualMode;manualPositions={};render();});
 document.getElementById('fretboard').addEventListener('click',e=>{if(!manualMode)return;const cell=e.target.closest('[data-string][data-fret]');if(!cell)return;const string=cell.dataset.string,fret=+cell.dataset.fret;if(manualPositions[string]===fret)delete manualPositions[string];else manualPositions[string]=fret;renderBoard(chordData().pcs);renderPiano(chordData().pcs);});
 document.getElementById('fretboard').addEventListener('keydown',e=>{if(!manualMode||(e.key!=='Enter'&&e.key!==' '))return;const cell=e.target.closest('[data-string][data-fret]');if(!cell)return;e.preventDefault();const string=cell.dataset.string,fret=+cell.dataset.fret;if(manualPositions[string]===fret)delete manualPositions[string];else manualPositions[string]=fret;renderBoard(chordData().pcs);renderPiano(chordData().pcs);});
 document.getElementById('pianoVariants').addEventListener('click',e=>{const b=e.target.closest('[data-piano-variant]');if(b){pianoVariant=+b.dataset.pianoVariant;resetManualMode();renderPiano(chordData().pcs);renderBoard(chordData().pcs)}});
