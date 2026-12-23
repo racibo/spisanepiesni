@@ -178,12 +178,72 @@ function recognizeManualChord(points){
  const pcs=[...new Set(points.map(p=>p.pitch))].sort((a,b)=>a-b);
  if(!pcs.length)return {label:'Brak wybranych dźwięków',detail:'Zaznacz dźwięki na gryfie, aby rozpoznać akord.'};
  if(pcs.length===1)return {label:'Pojedynczy dźwięk: '+noteDisplay(pcs[0]),detail:'To jeszcze nie jest akord. Dodaj kolejne różne dźwięki.'};
- const templates=[['',[0,4,7]],['m',[0,3,7]],['dim',[0,3,6]],['aug',[0,4,8]],['sus2',[0,2,7]],['sus4',[0,5,7]],['6',[0,4,7,9]],['m6',[0,3,7,9]],['7',[0,4,7,10]],['maj7',[0,4,7,11]],['m7',[0,3,7,10]],['m(maj7)',[0,3,7,11]],['m7b5',[0,3,6,10]],['dim7',[0,3,6,9]],['add9',[0,2,4,7]],['9',[0,2,4,7,10]],['maj9',[0,2,4,7,11]]];
- const matches=[];
- for(let r=0;r<12;r++){const rel=pcs.map(p=>(p-r+12)%12).sort((a,b)=>a-b);for(const [suffix,shape] of templates)if(rel.length===shape.length&&shape.every(n=>rel.includes(n)))matches.push({root:r,suffix,shape});}
+ // Interwały zapisane w półtonach względem prymy. Warianty obejmują typowe
+ // trójdźwięki, akordy septymowe, nonowe i najczęstsze alteracje.
+ const templates=[
+  {suffix:'',name:'akord durowy',ints:[0,4,7]},
+  {suffix:'m',name:'akord molowy',ints:[0,3,7]},
+  {suffix:'dim',name:'akord zmniejszony',ints:[0,3,6]},
+  {suffix:'aug',name:'akord zwiększony',ints:[0,4,8]},
+  {suffix:'sus2',name:'akord zawieszony sus2',ints:[0,2,7]},
+  {suffix:'sus4',name:'akord zawieszony sus4',ints:[0,5,7]},
+  {suffix:'6',name:'akord z sekstą wielką',ints:[0,4,7,9]},
+  {suffix:'m6',name:'akord molowy z sekstą',ints:[0,3,7,9]},
+  {suffix:'7',name:'akord dominantowy septymowy',ints:[0,4,7,10]},
+  {suffix:'maj7',name:'akord durowy z septymą wielką',ints:[0,4,7,11]},
+  {suffix:'m7',name:'akord molowy septymowy',ints:[0,3,7,10]},
+  {suffix:'m(maj7)',name:'akord molowy z septymą wielką',ints:[0,3,7,11]},
+  {suffix:'m7b5',name:'akord półzmniejszony',ints:[0,3,6,10]},
+  {suffix:'dim7',name:'akord zmniejszony septymowy',ints:[0,3,6,9]},
+  {suffix:'add9',name:'akord durowy z dodaną noną',ints:[0,2,4,7]},
+  {suffix:'m(add9)',name:'akord molowy z dodaną noną',ints:[0,2,3,7]},
+  {suffix:'9',name:'akord dominantowy nonowy',ints:[0,2,4,7,10]},
+  {suffix:'maj9',name:'akord durowy z septymą wielką i noną',ints:[0,2,4,7,11]},
+  {suffix:'m9',name:'akord molowy nonowy',ints:[0,2,3,7,10]},
+  {suffix:'7b5',name:'akord dominantowy z kwintą zmniejszoną',ints:[0,4,6,10]},
+  {suffix:'7#5',name:'akord dominantowy z kwintą zwiększoną',ints:[0,4,8,10]},
+  {suffix:'7b9',name:'akord dominantowy z noną małą',ints:[0,1,4,7,10]},
+  {suffix:'7#9',name:'akord dominantowy z noną zwiększoną',ints:[0,3,4,7,10]},
+  {suffix:'7#11',name:'akord dominantowy z undecymą zwiększoną',ints:[0,4,6,7,10]},
+  {suffix:'7sus4',name:'akord dominantowy zawieszony sus4',ints:[0,5,7,10]}
+ ];
+ const intervalNames={0:'pryma',1:'sekunda mała (♭9)',2:'sekunda wielka (9)',3:'tercja mała',4:'tercja wielka',5:'kwarta czysta (11)',6:'kwinta zmniejszona (♭5)',7:'kwinta czysta',8:'kwinta zwiększona (#5)',9:'seksta wielka (13)',10:'septyma mała (♭7)',11:'septyma wielka (7)'};
  const bass=points.slice().sort((a,b)=>(a.midi??a.pitch)-(b.midi??b.pitch))[0],bassPc=bass.pitch;
- if(matches.length){matches.sort((a,b)=>(a.root===bassPc?-1:0)-(b.root===bassPc?-1:0));const m=matches[0];return {label:noteDisplay(m.root)+m.suffix,detail:'Skład: '+m.shape.map(n=>noteDisplay((m.root+n)%12)).join(' · ')+'. '+(bassPc===m.root?'Pozycja podstawowa.':'Dźwięk basowy '+noteDisplay(bassPc)+' – przewrót lub układ z innym basem.')}} 
- return {label:'Układ dźwięków: '+pcs.map(noteDisplay).join(' · '),detail:'Nie znaleziono dokładnego dopasowania do obsługiwanych typów akordów. Bas: '+noteDisplay(bassPc)+'. Interwały od prymy wybranego akordu: '+pcs.map(p=>((p-root+12)%12)+' półtonów').join(', ')+'.'};
+ const candidates=[];
+ for(let rootNote=0;rootNote<12;rootNote++){
+  const rel=pcs.map(p=>(p-rootNote+12)%12);
+  for(const t of templates){
+   const expected=[...new Set(t.ints.map(n=>n%12))];
+   const missing=expected.filter(n=>!rel.includes(n));
+   const extra=rel.filter(n=>!expected.includes(n));
+   // Brak prymy jest możliwy w niepełnym voicingu, ale mniej typowy.
+   const score=missing.length*1.25+extra.length*4+(rel.includes(0)?0:2.2)+(bassPc===rootNote?-0.35:0);
+   candidates.push({root:rootNote,t,expected,missing,extra,score});
+  }
+ }
+ candidates.sort((a,b)=>a.score-b.score||a.missing.length-b.missing.length||a.extra.length-b.extra.length);
+ const best=candidates[0];
+ // Gdy układ jest bardzo odległy od znanych struktur, nie wymuszaj nazwy akordu.
+ if(best.extra.length>1||best.missing.length>3||best.score>7){
+  const intervals=pcs.map(p=>({note:noteDisplay(p),name:intervalNames[(p-bassPc+12)%12]}));
+  return {label:'Niestandardowy układ dźwięków',detail:'Nie pasuje wystarczająco dobrze do typowych akordów. Najniższy dźwięk to '+noteDisplay(bassPc)+'. Odległości od basu: '+intervals.map(x=>x.note+' – '+x.name).join('; ')+'. To może być fragment akordu, współbrzmienie z pominiętymi składnikami albo układ wymagający szerszej interpretacji.'};
+ }
+ const rootName=noteDisplay(best.root),missingText=best.missing.map(n=>intervalNames[n]||n+' półtonów').join(', '),extraText=best.extra.map(n=>intervalNames[n]||n+' półtonów').join(', ');
+ let label=rootName+best.t.suffix,detail=best.t.name.charAt(0).toUpperCase()+best.t.name.slice(1)+'. Skład pełnego wzorca: '+best.expected.map(n=>noteDisplay((best.root+n)%12)).join(' · ')+'. ';
+ if(best.missing.length&&!best.extra.length){
+  label+=' (niepełny)';
+  detail+='W wybranym układzie brakuje: '+missingText+'. Dlatego zapis można doprecyzować jako '+rootName+best.t.suffix+' bez '+missingText+'. Pominięcie kwinty jest częste i zwykle nie zmienia podstawowego charakteru akordu.';
+ }else if(best.extra.length&&!best.missing.length){
+  label+=' (z dodanym dźwiękiem)';
+  detail+='Wzorzec akordu jest kompletny, ale dodano: '+extraText+'. To dodatkowy składnik, który może zmienić kolor brzmienia.';
+ }else if(best.missing.length&&best.extra.length){
+  label+=' (wariant zmieniony)';
+  detail+='Brakuje składnika: '+missingText+'. Jednocześnie dodano: '+extraText+'. To najbliższy rozpoznany wzorzec, a niekoniecznie jedyna możliwa nazwa tego współbrzmienia.';
+ }else{
+  detail+='Wszystkie składniki wzorca są obecne.';
+ }
+ detail+=' Bas: '+noteDisplay(bassPc)+(bassPc===best.root?' (pryma, pozycja podstawowa).':'. To może być przewrót albo układ z pominiętą prymą.');
+ return {label,detail,root:best.root,missing:best.missing,extra:best.extra};
 }
 function renderManualChord(points){
  const box=document.getElementById('manualChordResult');if(!box)return;box.hidden=!manualMode;if(!manualMode)return;
