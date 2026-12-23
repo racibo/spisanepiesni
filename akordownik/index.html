@@ -153,7 +153,7 @@ function renderVoicings(pcs){
   walk(i+1,[...arr,-1]);candidates[i].forEach(c=>walk(i+1,[...arr,c.f]));}
  walk(0,[]);
  const unique=[...new Map(found.map(a=>[a.join(','),a])).values()].sort((a,b)=>{
-  const score=x=>{const sounding=x.map((f,s)=>f<0?null:{midi:tuningMidi[s]+f,pitch:(tuningMidi[s]+f)%12}).filter(Boolean).sort((a,b)=>a.midi-b.midi);const span=x.filter(v=>v>0);return x.filter(v=>v<0).length*3+x.filter(v=>v>0).length*.2+(span.length?Math.max(...span)-Math.min(...span):0)*.15+(sounding[0]?.pitch!==root?2:0)};
+  const score=x=>{const sounding=x.map((f,s)=>f<0?null:{midi:tuningMidi[s]+f,pitch:(tuningMidi[s]+f)%12}).filter(Boolean).sort((a,b)=>a.midi-b.midi);const span=x.filter(v=>v>0);return x.filter(v=>v<0).length*3+x.filter(v=>v>0).length*.2+(span.length?Math.max(...span)-Math.min(...span):0)*.15+(sounding[0]?.pitch!==root?5:0)};
   return score(a)-score(b);
  }).slice(0,8);
  const intervalNamesLocal={0:'pryma',1:'sekunda mała',2:'sekunda wielka',3:'tercja mała',4:'tercja wielka',5:'kwarta czysta',6:'kwinta zmniejszona',7:'kwinta czysta',8:'kwinta zwiększona',9:'seksta wielka',10:'septyma mała',11:'septyma wielka'};
