@@ -149,7 +149,7 @@ function renderVoicings(pcs){
  const tuningMidi=document.getElementById('tuning').value==='dropd'?[38,45,50,55,59,64]:[40,45,50,55,59,64];
  const candidates=tuning.map(o=>Array.from({length:6},(_,f)=>({f,p:(o+f)%12,ok:pcs.includes(((o+f-root)%12))})).filter(x=>x.ok));
  let found=[];
- function walk(i,arr){if(found.length>500)return;if(i===6){const used=new Set(arr.filter(x=>x>=0).map((f,s)=>(tuning[s]+f-root+12)%12));if(pcs.every(p=>used.has(p))){const frets=arr.filter(x=>x>0);if(frets.length){const min=Math.min(...frets),max=Math.max(...frets);if(max-min<=3)found.push(arr.slice())}else found.push(arr.slice())}return}
+ function walk(i,arr){if(found.length>20000)return;if(i===6){const used=new Set(arr.filter(x=>x>=0).map((f,s)=>(tuning[s]+f-root+12)%12));if(pcs.every(p=>used.has(p))){const frets=arr.filter(x=>x>0);if(frets.length){const min=Math.min(...frets),max=Math.max(...frets);if(max-min<=3)found.push(arr.slice())}else found.push(arr.slice())}return}
   walk(i+1,[...arr,-1]);candidates[i].forEach(c=>walk(i+1,[...arr,c.f]));}
  walk(0,[]);
  const unique=[...new Map(found.map(a=>[a.join(','),a])).values()].sort((a,b)=>{
