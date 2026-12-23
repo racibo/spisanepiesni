@@ -94,24 +94,41 @@ function renderBoard(pcs){
  const inversionIndex=[...new Set(intervals.map(x=>semis[x]%12))].sort((a,b)=>a-b).indexOf((bassPc-root+12)%12);
  const inversionName=inversionIndex<=0?'Pozycja podstawowa':inversionIndex===1?'I przewrót':inversionIndex===2?'II przewrót':(inversionIndex+1)+'. składnik w basie';
  const expanded=pianoVariant>0;
- document.getElementById('boardInversion').innerHTML='<b>'+inversionName+'</b> · dźwięk basowy: <b>'+bassName+'</b> ('+role(bassInterval)+'). '+(pianoVariant>0?'Widok przewrotu: jedna pozycja na strunę; gdy to możliwe, wyróżniony jest wybrany dźwięk basowy.':'Widok podstawowy: najwyżej jeden wybrany dźwięk na każdej strunie.');
  const tuning=document.getElementById('tuning').value==='dropd'?[4,11,7,2,9,2]:[4,11,7,2,9,4]; // góra-dół: E H G D A E (Drop D: E H G D A D)
- let html='<div></div>'+Array.from({length:6},(_,i)=>'<div class="fretlabel">'+i+'</div>').join('');
- // Na każdej strunie pokazujemy najwyżej jeden dźwięk.
- // W przewrocie preferujemy wybrany dźwięk basowy, jeśli występuje na danej strunie; w przeciwnym razie najniższą dostępną pozycję.
+ const chosenNotes=[];
  tuning.forEach((open,s)=>{
-  html+='<div class="stringname">'+N[open]+'</div>';
   const positions=[];
   for(let f=0;f<=5;f++){
-   let pitch=(open+f)%12, rel=(pitch-root+12)%12;
+   const pitch=(open+f)%12, rel=(pitch-root+12)%12;
    if(pcs.includes(rel))positions.push({f,pitch,rel});
   }
   const preferred=expanded?positions.find(p=>p.pitch===bassPc):null;
-  const visible=positions.length?[preferred||positions[0]]:[];
-  const byFret=new Map(visible.map(p=>[p.f,p]));
+  const p=positions.length?(preferred||positions[0]):null;
+  if(p){
+   const interval=intervals.find(x=>semis[x]%12===p.rel)||'1';
+   chosenNotes.push({...p,string:s+1,interval});
+  }
+ });
+ const counts={};
+ chosenNotes.forEach(p=>{counts[p.interval]=(counts[p.interval]||0)+1});
+ const roleCounts=Object.entries(counts).filter(([,n])=>n>0).map(([r,n])=>n+' × '+role(r).toLowerCase());
+ const bassStrings=chosenNotes.filter(p=>p.pitch===bassPc).map(p=>p.string);
+ const thin=chosenNotes.filter(p=>p.string<=3), thick=chosenNotes.filter(p=>p.string>=4);
+ const describeGroup=(arr)=>arr.length?arr.map(p=>role(p.interval).toLowerCase()).join(', '):'brak dźwięków';
+ let distribution='';
+ if(thin.length>thick.length) distribution='Więcej zaznaczonych składników przypada na struny wiolinowe (1–3) niż basowe (4–6).';
+ else if(thick.length>thin.length) distribution='Więcej zaznaczonych składników przypada na struny basowe (4–6) niż wiolinowe (1–3).';
+ else distribution='Składniki są rozłożone równomiernie między strunami basowymi (4–6) i wiolinowymi (1–3).';
+ const bassText=bassStrings.length?'Dźwięk basowy '+bassName+' ('+role(bassInterval)+') pojawia się w tym układzie na strunach: '+bassStrings.join(', ')+'.':'Dźwięk basowy '+bassName+' nie występuje w pokazanych pozycjach gryfu.';
+ document.getElementById('boardInversion').innerHTML='<b>'+inversionName+'</b> · bas: <b>'+bassName+'</b> ('+role(bassInterval)+'). <br>'+bassText+'<br>W pokazanym układzie: '+(roleCounts.join(', ')||'brak dźwięków')+'. '+distribution+'<br><span class="muted">Struny wiolinowe: '+describeGroup(thin)+'. Struny basowe: '+describeGroup(thick)+'.</span>';
+ let html='<div></div>'+Array.from({length:6},(_,i)=>'<div class="fretlabel">'+i+'</div>').join('');
+ tuning.forEach((open,s)=>{
+  html+='<div class="stringname">'+N[open]+'</div>';
+  const p=chosenNotes.find(x=>x.string===s+1);
+  const byFret=new Map(p?[[p.f,p]]:[]);
   for(let f=0;f<=5;f++){
-   const p=byFret.get(f);let dot='';
-   if(p){let interval=intervals.find(x=>semis[x]%12===p.rel)||'1';dot='<span class="dot '+colorClass(interval)+(p.pitch===bassPc?' bass':'')+'">'+N[p.pitch]+'</span>'}
+   const point=byFret.get(f);let dot='';
+   if(point)dot='<span class="dot '+colorClass(point.interval)+(point.pitch===bassPc?' bass':'')+'">'+N[point.pitch]+'</span>';
    html+='<div class="fretcell '+(f===0?'zero ':'')+(f===5?'last':'')+'">'+dot+'</div>';
   }
  });
