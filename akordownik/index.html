@@ -16,7 +16,7 @@ input,select{width:100%;background:#0d1729;color:var(--text);border:1px solid #3
 .resulthead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.chordname{font-size:clamp(30px,5vw,46px);font-weight:850;letter-spacing:-1.5px}.subtitle{color:var(--muted);font-size:13px}.notes{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0}.note{min-width:76px;text-align:center;padding:11px 13px;border-radius:12px;background:#0d192b;border:1px solid var(--line)}.note strong{display:block;font-size:23px}.note small{color:var(--muted);font-size:11px}
 .explain{color:#c8d5e8;background:#0d192b;border:1px solid var(--line);border-radius:12px;padding:13px;margin:14px 0}.explain b{color:var(--text)}
 .sectiontitle{display:flex;justify-content:space-between;align-items:center;margin:24px 0 10px}.sectiontitle h3{margin:0;font-size:15px}.muted{color:var(--muted);font-size:12px}
-.fretwrap{overflow-x:auto;padding:8px 0 3px}.fretboard{min-width:570px;display:grid;grid-template-columns:38px 13px repeat(5,minmax(65px,1fr));grid-template-rows:30px repeat(6,43px);align-items:center;position:relative}
+.fretwrap{overflow-x:auto;padding:8px 0 3px}.fretboard{min-width:650px;display:grid;grid-template-columns:38px 13px repeat(7,minmax(65px,1fr));grid-template-rows:30px repeat(6,43px);align-items:center;position:relative}
 .fretlabel{text-align:center;color:var(--muted);font-size:11px}.stringname{text-align:center;font-weight:800;color:var(--muted);font-size:12px}
 .fretcell{height:43px;position:relative;border-left:2px solid #8290a5;display:flex;align-items:center;justify-content:center}.fretcell.zero{background:linear-gradient(90deg,#f8f8f2 0%,#dfe3df 48%,#fff 100%);border-left:1px solid #aeb5b7;border-right:2px solid #8a9297;box-shadow:inset 1px 0 2px #fff,inset -1px 0 2px #aeb5b7}.fretcell.zero:before{background:#8795aa;height:1px}.fretcell:before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#8795aa;z-index:0}.fretcell.last{border-right:2px solid #8290a5}.dot{z-index:1;width:31px;height:31px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:850;color:#08111f;box-shadow:0 2px 8px #0006}.dot.root{background:var(--green)}.dot.third{background:var(--blue)}.dot.fifth{background:var(--gold)}.dot.extra{background:var(--pink)}.dot.bass{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px #7dd3fc66,0 2px 8px #0008}.board-inversion{font-size:12px;color:#c9d8ec;background:#0d192b;border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin:5px 0 9px}.board-inversion b{color:#fff}.openmark{font-size:11px;color:var(--muted);position:absolute;top:-3px}
 .legend{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}.legend span{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px}.swatch{width:9px;height:9px;border-radius:50%}
@@ -42,7 +42,8 @@ input,select{width:100%;background:#0d1729;color:var(--text);border:1px solid #3
 <div class="resulthead"><div><div class="subtitle">TWÓJ AKORD</div><div class="chordname" id="chordName">C</div><div class="subtitle" id="chordType">Trójdźwięk durowy</div></div><div class="tag" id="intervalSummary">0 · 4 · 7 półtonów</div></div>
 <div class="notes" id="notes"></div>
 <div class="explain" id="explanation"></div>
-<div class="sectiontitle"><h3>Gryf gitary – mapa dźwięków akordu</h3><span class="muted">progi 0–5</span></div>
+<div class="sectiontitle"><h3>Gryf gitary – mapa dźwięków akordu</h3><span class="muted" id="fretRangeLabel">progi 0–5</span></div>
+<div class="piano-tools" id="fretRanges"><button class="tab active" data-range="0-5">0–5</button><button class="tab" data-range="4-10">4–10</button><button class="tab" data-range="7-12">7–12</button></div>
 <div class="legend"><span><i class="swatch" style="background:var(--green)"></i>Pryma</span><span><i class="swatch" style="background:var(--blue)"></i>Tercja</span><span><i class="swatch" style="background:var(--gold)"></i>Kwinta</span><span><i class="swatch" style="background:var(--pink)"></i>Pozostałe</span></div>
 <div class="board-inversion" id="boardInversion"></div><div class="fretwrap"><div class="fretboard" id="fretboard"></div></div>
 <div class="sectiontitle"><h3>Ten akord na klawiaturze</h3><span class="muted">kliknij klawisz, aby odsłuchać</span></div>
@@ -94,11 +95,14 @@ function renderBoard(pcs){
  const inversionIndex=[...new Set(intervals.map(x=>semis[x]%12))].sort((a,b)=>a-b).indexOf((bassPc-root+12)%12);
  const inversionName=inversionIndex<=0?'Pozycja podstawowa':inversionIndex===1?'I przewrót':inversionIndex===2?'II przewrót':(inversionIndex+1)+'. składnik w basie';
  const expanded=pianoVariant>0;
- const tuning=document.getElementById('tuning').value==='dropd'?[4,11,7,2,9,2]:[4,11,7,2,9,4]; // góra-dół: E H G D A E (Drop D: E H G D A D)
+ const [firstFret,lastFret]=fretRange;
+ document.getElementById('fretRangeLabel').textContent='progi '+firstFret+'–'+lastFret;
+ document.querySelectorAll('[data-range]').forEach(b=>b.classList.toggle('active',b.dataset.range===fretRange.join('-')));
+ const tuning=document.getElementById('tuning').value==='dropd'?[4,11,7,2,9,2]:[4,11,7,2,9,4];
  const chosenNotes=[];
  tuning.forEach((open,s)=>{
   const positions=[];
-  for(let f=0;f<=5;f++){
+  for(let f=firstFret;f<=lastFret;f++){
    const pitch=(open+f)%12, rel=(pitch-root+12)%12;
    if(pcs.includes(rel))positions.push({f,pitch,rel});
   }
@@ -119,17 +123,17 @@ function renderBoard(pcs){
  if(thin.length>thick.length) distribution='Więcej zaznaczonych składników przypada na struny wiolinowe (1–3) niż basowe (4–6).';
  else if(thick.length>thin.length) distribution='Więcej zaznaczonych składników przypada na struny basowe (4–6) niż wiolinowe (1–3).';
  else distribution='Składniki są rozłożone równomiernie między strunami basowymi (4–6) i wiolinowymi (1–3).';
- const bassText=bassStrings.length?'Dźwięk basowy '+bassName+' ('+role(bassInterval)+') pojawia się w tym układzie na strunach: '+bassStrings.join(', ')+'.':'Dźwięk basowy '+bassName+' nie występuje w pokazanych pozycjach gryfu.';
+ const bassText=bassStrings.length?'Dźwięk basowy '+bassName+' ('+role(bassInterval)+') pojawia się w tym układzie na strunach: '+bassStrings.join(', ')+'.':'Dźwięk basowy '+bassName+' nie występuje w pokazanym zakresie progów.';
  document.getElementById('boardInversion').innerHTML='<b>'+inversionName+'</b> · bas: <b>'+bassName+'</b> ('+role(bassInterval)+'). <br>'+bassText+'<br>W pokazanym układzie: '+(roleCounts.join(', ')||'brak dźwięków')+'. '+distribution+'<br><span class="muted">Struny wiolinowe: '+describeGroup(thin)+'. Struny basowe: '+describeGroup(thick)+'.</span>';
- let html='<div></div>'+Array.from({length:6},(_,i)=>'<div class="fretlabel">'+i+'</div>').join('');
+ let html='<div></div>'+Array.from({length:lastFret-firstFret+1},(_,i)=>'<div class="fretlabel">'+(firstFret+i)+'</div>').join('');
  tuning.forEach((open,s)=>{
   html+='<div class="stringname">'+N[open]+'</div>';
   const p=chosenNotes.find(x=>x.string===s+1);
   const byFret=new Map(p?[[p.f,p]]:[]);
-  for(let f=0;f<=5;f++){
+  for(let f=firstFret;f<=lastFret;f++){
    const point=byFret.get(f);let dot='';
    if(point)dot='<span class="dot '+colorClass(point.interval)+(point.pitch===bassPc?' bass':'')+'">'+N[point.pitch]+'</span>';
-   html+='<div class="fretcell '+(f===0?'zero ':'')+(f===5?'last':'')+'">'+dot+'</div>';
+   html+='<div class="fretcell '+(f===0?'zero ':'')+(f===lastFret?'last':'')+'">'+dot+'</div>';
   }
  });
  document.getElementById('fretboard').innerHTML=html;
@@ -146,7 +150,7 @@ function renderVoicings(pcs){
  document.getElementById('voicings').innerHTML=unique.length?unique.map((a,i)=>'<div class="voicing"><strong>Wariant '+(i+1)+'</strong><small>Struny 6→1: '+a.map(x=>x<0?'×':x===0?'○':x).join(' · ')+'</small></div>').join(''):'<div class="muted">Nie znaleziono prostego układu w pierwszych pięciu progach. Spróbuj innego stroju lub mniej rozbudowanego akordu.</div>';
 }
 
-let pianoVariant=0,audioContext=null;
+let pianoVariant=0,audioContext=null,fretRange=[0,5];
 function pianoVoicings(pcs){
  const d=chordData(), relative=[...new Set(d.pcs.map(p=>(p-root+12)%12))].sort((a,b)=>a-b), base=48+root;
  return relative.map((_,i)=>{const rotated=relative.slice(i).concat(relative.slice(0,i).map(n=>n+12));let a=rotated.map(n=>base+n);while(a[a.length-1]>71)a=a.map(n=>n-12);while(a[0]<48)a=a.map(n=>n+12);return a});
@@ -175,6 +179,7 @@ function playPianoNotes(arpeggio=false){
  notes.forEach((m,i)=>playMidi(m,.85,arpeggio?i*.22:0));
 }
 document.getElementById('piano').addEventListener('click',e=>{const key=e.target.closest('[data-midi]');if(!key)return;const m=+key.dataset.midi;playMidi(m);key.classList.add('playing');setTimeout(()=>key.classList.remove('playing'),260)});
+document.getElementById('fretRanges').addEventListener('click',e=>{const b=e.target.closest('[data-range]');if(!b)return;fretRange=b.dataset.range.split('-').map(Number);renderBoard(chordData().pcs)});
 document.getElementById('pianoVariants').addEventListener('click',e=>{const b=e.target.closest('[data-piano-variant]');if(b){pianoVariant=+b.dataset.pianoVariant;renderPiano(chordData().pcs);renderBoard(chordData().pcs)}});
 document.getElementById('playPianoChord').addEventListener('click',()=>playPianoNotes(false));
 document.getElementById('playPianoArpeggio').addEventListener('click',()=>playPianoNotes(true));
