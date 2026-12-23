@@ -179,7 +179,7 @@ function recognizeManualChord(points){
  const templates=[['',[0,4,7]],['m',[0,3,7]],['dim',[0,3,6]],['aug',[0,4,8]],['sus2',[0,2,7]],['sus4',[0,5,7]],['6',[0,4,7,9]],['m6',[0,3,7,9]],['7',[0,4,7,10]],['maj7',[0,4,7,11]],['m7',[0,3,7,10]],['m(maj7)',[0,3,7,11]],['m7b5',[0,3,6,10]],['dim7',[0,3,6,9]],['add9',[0,2,4,7]],['9',[0,2,4,7,10]],['maj9',[0,2,4,7,11]]];
  const matches=[];
  for(let r=0;r<12;r++){const rel=pcs.map(p=>(p-r+12)%12).sort((a,b)=>a-b);for(const [suffix,shape] of templates)if(rel.length===shape.length&&shape.every(n=>rel.includes(n)))matches.push({root:r,suffix,shape});}
- const bass=points.slice().sort((a,b)=>a.string-b.string)[0],bassPc=bass.pitch;
+ const bass=points.slice().sort((a,b)=>b.string-a.string)[0],bassPc=bass.pitch;
  if(matches.length){matches.sort((a,b)=>(a.root===bassPc?-1:0)-(b.root===bassPc?-1:0));const m=matches[0];return {label:noteDisplay(m.root)+m.suffix,detail:'Skład: '+m.shape.map(n=>noteDisplay((m.root+n)%12)).join(' · ')+'. '+(bassPc===m.root?'Pozycja podstawowa.':'Dźwięk basowy '+noteDisplay(bassPc)+' – przewrót lub układ z innym basem.')}} 
  return {label:'Układ dźwięków: '+pcs.map(noteDisplay).join(' · '),detail:'Nie znaleziono dokładnego dopasowania do obsługiwanych typów akordów. Bas: '+noteDisplay(bassPc)+'. Interwały od prymy wybranego akordu: '+pcs.map(p=>((p-root+12)%12)+' półtonów').join(', ')+'.'};
 }
