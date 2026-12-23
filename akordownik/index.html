@@ -167,7 +167,7 @@ function render(){
  document.getElementById('chordType').textContent=qualities[quality].label+(chosen.length?' · rozszerzony':'');
  document.getElementById('intervalSummary').textContent=d.ints.map(x=>semis[x]).join(' · ')+' półtonów';
  document.getElementById('notes').innerHTML=d.ints.map(x=>'<div class="note"><strong>'+noteFor(x)+'</strong><small>'+(aliases[(root+semis[x])%12]||'')+'</small><small>'+x+' · '+role(x)+'</small></div>').join('');
- document.getElementById('explanation').innerHTML='<b>Jak czytać ten akord?</b><br>'+d.ints.map(x=>'<b>'+noteFor(x)+'</b> to '+role(x).toLowerCase()+' ('+semis[x]+' półtonów od prymy).').join(' ')+'<br><br><b>Ważne odległości:</b> tercja wielka to <b>4 półtony</b> od prymy, a kwinta czysta to <b>7 półtonów</b> od prymy. Dlatego trójdźwięk durowy można opisać jako: <b>pryma + tercja wielka + kwinta czysta</b> (0 + 4 + 7 półtonów).<br><span class="muted">Półtony w tabeli i opisie liczymy od prymy akordu, a nie od poprzedniego dźwięku. Nazwy dźwięków zapisujemy po polsku/niemiecku: H to naturalne H; B, Ais i Hb oznaczają ten sam dźwięk (ang. Bb).</span>';
+ document.getElementById('explanation').innerHTML='<b>Skład akordu:</b> '+d.ints.map(x=>'<b>'+noteFor(x)+'</b> – '+role(x).toLowerCase()+' ('+semis[x]+').').join(' ')+'<br><span class="muted">Liczby oznaczają półtony od prymy. H = naturalne H, B = obniżone H.</span>';
  document.getElementById('intervalTable').innerHTML=d.ints.map(x=>'<tr><td>'+x+'</td><td>'+(semis[x])+'</td><td><b>'+noteFor(x)+'</b></td><td>'+role(x)+'</td></tr>').join('');
  renderBoard(d.pcs);renderPiano(d.pcs);renderVoicings(d.pcs);
 }
